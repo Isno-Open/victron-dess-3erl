@@ -59,6 +59,14 @@ from assembler import assembler
 _inst = installation.charger()
 # ⚠️ Toutes les variables en UN endroit, le nœud global-config : voir assembler.py.
 flux, _erreurs = assembler(flux, _inst.env_installation())
+# ⚠️ La position des nœuds se CALCULE depuis les fils (disposer.py), et le flux est refusé
+# si deux nœuds se recouvrent encore : c'est ce que l'utilisateur voit en premier.
+from disposer import disposer, chevauchements
+ONGLETS_ENGENDRES = [n['id'] for n in flux if n['type'] == 'tab' and n['id'] != 'dess_mesures']
+disposer(flux, ONGLETS_ENGENDRES)
+_err_pos = [f'{o} : {a} recouvre {b}' for o in ONGLETS_ENGENDRES for a, b in chevauchements(flux, o)]
+if _err_pos:
+    sys.exit('nœuds qui se recouvrent dans l éditeur :\n  - ' + '\n  - '.join(_err_pos))
 if _erreurs:
     sys.exit('variables du flux refusées :\n  - ' + '\n  - '.join(_erreurs))
 SORTIE.write_text(json.dumps(flux, ensure_ascii=False, indent=2), encoding='utf-8')
