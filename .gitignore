@@ -1,0 +1,25 @@
+# Rien d'automatique ici : chaque fichier est ajoute a la main (pas de `git add -A`).
+node_modules/
+*.log
+# Le banc : le flux lu sur le GX et les jeux qu'il fabrique ne se versionnent pas.
+banc/flows-plat.json
+banc/flows-banc-*.json
+banc/data/
+banc/mosq/
+__pycache__/
+
+# La declaration de l installation : identifiant du GX, position, adresses du reseau local.
+# Chacun a la sienne ; le modele commente est installation.example.json.
+installation.json
+# Les flux engendres par le build portent les valeurs de l installation : ce sont des
+# produits, ils se reconstruisent (python3 build_dess.py, build_flow.py, build_mesures.py).
+flow-*.json
+
+# Les sauvegardes du flux lu sur le GX : elles portent les valeurs de l installation.
+sauvegardes/
+flows.json
+flows-courtiers.json
+flows-mode-dess.json
+OBSERVER.md
+deploy-body.json
+retires/

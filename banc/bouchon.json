@@ -1,0 +1,227 @@
+[
+ {
+  "heure": "15:00",
+  "soc": "40.0",
+  "pv": "1940.6",
+  "maison": "476.0",
+  "tension": "243.78",
+  "mppt": "mppt_active",
+  "prep": "267.45"
+ },
+ {
+  "heure": "15:05",
+  "soc": "44.0",
+  "pv": "1624.3",
+  "maison": "412.0",
+  "tension": "233.95",
+  "mppt": "mppt_active",
+  "prep": "255.74"
+ },
+ {
+  "heure": "15:10",
+  "soc": "47.0",
+  "pv": "2713.7",
+  "maison": "364.0",
+  "tension": "235.91",
+  "mppt": "mppt_active",
+  "prep": "255.74"
+ },
+ {
+  "heure": "15:15",
+  "soc": "51.0",
+  "pv": "2689.1",
+  "maison": "309.0",
+  "tension": "236.9",
+  "mppt": "mppt_active",
+  "prep": "255.74"
+ },
+ {
+  "heure": "15:20",
+  "soc": "55.0",
+  "pv": "2721.8",
+  "maison": "328.0",
+  "tension": "235.91",
+  "mppt": "mppt_active",
+  "prep": "264.94"
+ },
+ {
+  "heure": "15:25",
+  "soc": "59.0",
+  "pv": "1355.7",
+  "maison": "293.0",
+  "tension": "234.93",
+  "mppt": "mppt_active",
+  "prep": "264.94"
+ },
+ {
+  "heure": "15:30",
+  "soc": "63.0",
+  "pv": "1558.9",
+  "maison": "241.0",
+  "tension": "234.93",
+  "mppt": "mppt_active",
+  "prep": "264.94"
+ },
+ {
+  "heure": "15:35",
+  "soc": "67.0",
+  "pv": "1552.3",
+  "maison": "2343.0",
+  "tension": "231.98",
+  "mppt": "mppt_active",
+  "prep": "262.33"
+ },
+ {
+  "heure": "15:40",
+  "soc": "70.0",
+  "pv": "2677.8",
+  "maison": "3788.0",
+  "tension": "232.96",
+  "mppt": "mppt_active",
+  "prep": "262.33"
+ },
+ {
+  "heure": "15:45",
+  "soc": "74.0",
+  "pv": "2758.0",
+  "maison": "412.0",
+  "tension": "235.91",
+  "mppt": "mppt_active",
+  "prep": "262.33"
+ },
+ {
+  "heure": "15:50",
+  "soc": "78.0",
+  "pv": "1804.1",
+  "maison": "388.0",
+  "tension": "232.96",
+  "mppt": "mppt_active",
+  "prep": "261.66"
+ },
+ {
+  "heure": "15:55",
+  "soc": "82.0",
+  "pv": "1621.6",
+  "maison": "284.0",
+  "tension": "231.0",
+  "mppt": "mppt_active",
+  "prep": "261.66"
+ },
+ {
+  "heure": "16:00",
+  "soc": "85.0",
+  "pv": "2336.1",
+  "maison": "299.0",
+  "tension": "234.93",
+  "mppt": "mppt_active",
+  "prep": "261.66"
+ },
+ {
+  "heure": "16:05",
+  "soc": "90.0",
+  "pv": "2677.0",
+  "maison": "311.0",
+  "tension": "235.91",
+  "mppt": "mppt_active",
+  "prep": "259"
+ },
+ {
+  "heure": "16:10",
+  "soc": "91.0",
+  "pv": "1128.2",
+  "maison": "323.0",
+  "tension": "234.93",
+  "mppt": "mppt_active",
+  "prep": "259"
+ },
+ {
+  "heure": "16:15",
+  "soc": "93.0",
+  "pv": "1193.9",
+  "maison": "335.0",
+  "tension": "233.95",
+  "mppt": "mppt_active",
+  "prep": "259"
+ },
+ {
+  "heure": "16:20",
+  "soc": "95.0",
+  "pv": "1351.7",
+  "maison": "434.0",
+  "tension": "234.93",
+  "mppt": "mppt_active",
+  "prep": "259"
+ },
+ {
+  "heure": "16:25",
+  "soc": "98.0",
+  "pv": "1068.3",
+  "maison": "446.0",
+  "tension": "234.93",
+  "mppt": "mppt_active",
+  "prep": "264.2"
+ },
+ {
+  "heure": "16:30",
+  "soc": "99.0",
+  "pv": "1022.4",
+  "maison": "513.0",
+  "tension": "236.9",
+  "mppt": "mppt_active",
+  "prep": "264.2"
+ },
+ {
+  "heure": "16:35",
+  "soc": "99.0",
+  "pv": "644.4",
+  "maison": "505.0",
+  "tension": "237.88",
+  "mppt": "voltage_current_limited",
+  "prep": "264.2"
+ },
+ {
+  "heure": "16:40",
+  "soc": "99.0",
+  "pv": "539.8",
+  "maison": "416.0",
+  "tension": "237.88",
+  "mppt": "voltage_current_limited",
+  "prep": "267.5"
+ },
+ {
+  "heure": "16:45",
+  "soc": "99.0",
+  "pv": "434.7",
+  "maison": "440.0",
+  "tension": "237.88",
+  "mppt": "voltage_current_limited",
+  "prep": "267.5"
+ },
+ {
+  "heure": "16:50",
+  "soc": "99.0",
+  "pv": "450.6",
+  "maison": "415.0",
+  "tension": "237.88",
+  "mppt": "voltage_current_limited",
+  "prep": "267.5"
+ },
+ {
+  "heure": "16:55",
+  "soc": "100.0",
+  "pv": "471.6",
+  "maison": "422.0",
+  "tension": "238.86",
+  "mppt": "voltage_current_limited",
+  "prep": "246.48"
+ },
+ {
+  "heure": "17:00",
+  "soc": "100.0",
+  "pv": "550.4",
+  "maison": "462.0",
+  "tension": "237.88",
+  "mppt": "voltage_current_limited",
+  "prep": "246.48"
+ }
+]

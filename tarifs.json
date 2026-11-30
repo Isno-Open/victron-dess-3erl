@@ -1,0 +1,41 @@
+{
+  "_pourquoi": "Les tarifs d'achat, par date d'entree en vigueur. Engie les revise deux fois par an, et un renouvellement de contrat peut les changer hors de ce rythme : il faut donc pouvoir declarer une grille FUTURE sans attendre, et sans qu'elle s'applique avant sa date. Avant le 2026-10-19 il n'y avait qu'un jeu de valeurs dans build_dess.py, donc la seule facon de noter les prix a venir etait un commentaire. Un commentaire ne s'applique pas tout seul, et celui-ci aurait du etre recopie a la main le bon jour.",
+  "_proprietaire": "CE DEPOT EST PROPRIETAIRE DES TARIFS. Home Assistant les consomme, et tools/check_tarifs.py refuse la divergence puis sait pousser d'ici vers la. Decision d'Olivier le 2026-10-18 : « prend pas mqtt tu as raison pour des tarifs qui change 2 fois l'annee faire l'inverse si ils sont pas a jour dans ha la faire quand on les changes ici ».",
+  "_comment_mettre_a_jour": "Ajouter une entree dans grilles avec sa date d'effet et sa source, puis reconstruire et deployer le flux. La grille retenue est la plus recente dont la date d'effet est passee : rien ne s'applique avant l'heure.",
+
+  "offre": "Elec Happy Heures Vertes",
+  "_offre": "souscrite le 2025-11-11, renouvelee automatiquement le 2026-12-01 sous le nom « Elec Happy Heures Vertes 1 an »",
+  "puissance_souscrite_kva": 6,
+  "_puissance_souscrite_kva": "⚠️ L'annexe Prix engage le client a ne pas depasser la puissance souscrite, sous peine de perdre le benefice des Happy Heures. La limite de courant d'entree du convertisseur est posee a 25 A, soit 5,75 kW sous 230 V, et elle plafonne le TOTAL soutire, pas la seule charge : mesure le 2026-10-19 sur le vebus, Ac/ActiveIn/CurrentLimit = 25,0.",
+  "plage_happy_heures": "15h-17h",
+  "_plage_happy_heures": "trois plages sont offertes par le contrat, 13h-15h, 14h-16h et 15h-17h, au meme prix, changeables par telephone sans frais. Celle-ci est celle du contrat et elle est reconduite au renouvellement.",
+  "heures_creuses": "0h-6h",
+
+  "grilles": [
+    {
+      "effet": "2026-02-01",
+      "TARIF_HP": "0.24575",
+      "TARIF_HC": "0.19175",
+      "TARIF_HH": "0.03702",
+      "abonnement_ttc_eur_an": null,
+      "source": "espace client Engie, page « Consulter l'evolution tarifaire de votre prix du kWh », relevee le 2026-10-15"
+    },
+    {
+      "effet": "2026-08-01",
+      "TARIF_HP": "0.24547",
+      "TARIF_HC": "0.19147",
+      "TARIF_HH": "0.03674",
+      "abonnement_ttc_eur_an": "187.22",
+      "source": "espace client Engie, meme page, periode du 1er au 31 aout 2026, capture du 2026-10-18 ; confirmee au centieme de millieme par le courrier de renouvellement du 2026-10-19, qui les donne comme « prix actuels au 1er octobre 2026 »"
+    },
+    {
+      "effet": "2026-12-01",
+      "TARIF_HP": "0.29252",
+      "TARIF_HC": "0.22819",
+      "TARIF_HH": "0.03674",
+      "abonnement_ttc_eur_an": "192.59",
+      "source": "courrier « Renouvellement de votre offre energie » du 2026-10-19, piece jointe Renouvellement_de_votre_offre_energie.pdf, page 5, annexe Prix, ligne 6 kVA du comptage 3 cadrans"
+    }
+  ],
+  "_grille_2026_12_01": "⚠️ ELLE INVERSE L'ARBITRAGE DE NUIT. Completer la reserve au reseau est gagnant si TARIF_HC + usure < TARIF_HP. Avec la grille d'aout : 0,19147 + 0,0608 = 0,25227 contre 0,24547, donc perdant, on gele. Avec celle de decembre : 0,22819 + 0,0608 = 0,28899 contre 0,29252, donc gagnant de 0,00353 EUR/kWh. La regle de nuit calcule cette comparaison au lieu de l'appliquer, donc elle basculera d'elle-meme le jour ou cette grille entrera en vigueur. Les heures pleines et creuses montent de 19,2 %, les Happy Heures ne bougent pas."
+}

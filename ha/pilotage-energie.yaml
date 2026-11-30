@@ -1,0 +1,166 @@
+# Paquet Home Assistant du pilotage énergie.
+#
+# Ce que le flux Node-RED LIT dans Home Assistant, et rien d'autre : ce qu'il PUBLIE arrive
+# tout seul par découverte MQTT (appareil « Pilotage energie ISNO »), sans rien à déclarer.
+#
+# Il lit quatre valeurs :
+#   sensor.sun_next_rising                          fourni par Home Assistant (intégration Soleil)
+#   input_number.demarrage_mppt_hier                tenu par les deux automatisations MPPT
+#   input_number.lever_au_jour_de_la_mesure         tenu par les deux automatisations MPPT
+#   input_number.gain_de_la_fenetre_happy_heures    tenu par les deux automatisations de la fenêtre
+# Sans elles, le flux se replie sur des estimations, et le dit dans ses raisons.
+#
+# INSTALLER
+#   1. Dans configuration.yaml, si ce n'est pas déjà fait :
+#        homeassistant:
+#          packages: !include_dir_named packages
+#   2. Copier ce fichier dans /config/packages/pilotage_energie.yaml
+#   3. Remplacer les DEUX capteurs marqués « À ADAPTER » par ceux de votre intégration Victron.
+#   4. Redémarrer Home Assistant.
+#
+# Les heures de la fenêtre (15 h et 17 h) sont celles du contrat Engie Happy Heures : à
+# adapter aux vôtres, comme dans installation.json.
+#
+# Source : les automatisations qui tournent chez l'auteur depuis octobre 2026.
+
+input_number:
+  demarrage_mppt_aujourd_hui:
+    name: Demarrage MPPT aujourd hui
+    min: 0
+    max: 24
+    step: 0.01
+    mode: box
+    unit_of_measurement: h
+  demarrage_mppt_hier:
+    name: Demarrage MPPT hier
+    min: 0
+    max: 24
+    step: 0.01
+    mode: box
+    unit_of_measurement: h
+  lever_au_jour_de_la_mesure:
+    name: Lever au jour de la mesure
+    min: 0
+    max: 24
+    step: 0.01
+    mode: box
+    unit_of_measurement: h
+  soc_a_l_ouverture_de_la_fenetre:
+    name: SOC a l ouverture de la fenetre
+    min: 0
+    max: 100
+    step: 0.1
+    mode: box
+    unit_of_measurement: "%"
+  gain_de_la_fenetre_happy_heures:
+    name: Gain de la fenetre Happy Heures
+    min: 0
+    max: 100
+    step: 0.1
+    mode: box
+    unit_of_measurement: "%"
+
+automation:
+  # L'heure à laquelle le régulateur solaire démarre est une MESURE : elle porte la météo
+  # réelle du matin, l'ombrage et l'orientation, ce qu'aucun calcul astronomique ne voit.
+  # Elle sert d'estimation pour le lendemain, corrigée de la dérive du lever.
+  - id: mppt_releve_demarrage
+    alias: MPPT - relever l heure de demarrage
+    triggers:
+      - trigger: numeric_state
+        entity_id: sensor.mptt_maison_pv_yield_power   # À ADAPTER : la puissance PV de votre MPPT, en W
+        above: 10
+    conditions:
+      - condition: numeric_state
+        entity_id: input_number.demarrage_mppt_aujourd_hui
+        below: 0.01
+      - condition: template
+        value_template: "{{ now().hour >= 3 and now().hour <= 12 }}"
+    actions:
+      - action: input_number.set_value
+        target:
+          entity_id: input_number.demarrage_mppt_aujourd_hui
+        data:
+          value: "{{ (now().hour + now().minute / 60) | round(3) }}"
+    mode: single
+
+  # La mesure du jour devient l'estimation du lendemain, avec le lever de ce jour-là pour
+  # corriger la dérive : sans ce lever de référence, impossible de savoir de combien le
+  # soleil a bougé depuis la mesure.
+  - id: mppt_bascule_minuit
+    alias: MPPT - basculer la mesure a minuit
+    triggers:
+      - trigger: time
+        at: "00:02:00"
+    conditions:
+      - condition: numeric_state
+        entity_id: input_number.demarrage_mppt_aujourd_hui
+        above: 0.01
+    actions:
+      - action: input_number.set_value
+        target:
+          entity_id: input_number.demarrage_mppt_hier
+        data:
+          value: "{{ states('input_number.demarrage_mppt_aujourd_hui') | float }}"
+      - action: input_number.set_value
+        target:
+          entity_id: input_number.lever_au_jour_de_la_mesure
+        data:
+          value: >-
+            {{ (as_local(as_datetime(states('sensor.sun_next_rising'))).hour
+                + as_local(as_datetime(states('sensor.sun_next_rising'))).minute / 60) | round(3) }}
+      - action: input_number.set_value
+        target:
+          entity_id: input_number.demarrage_mppt_aujourd_hui
+        data:
+          value: 0
+    mode: single
+
+  # Le SOC à l'ouverture de la fenêtre, pour mesurer à la fermeture ce qu'elle a fait gagner.
+  - id: hh_soc_ouverture
+    alias: Fenetre HH - noter le SOC a l ouverture
+    triggers:
+      - trigger: time
+        at: "15:00:00"
+    actions:
+      - action: input_number.set_value
+        target:
+          entity_id: input_number.soc_a_l_ouverture_de_la_fenetre
+        data:
+          value: "{{ states('sensor.gx_device_dc_battery_charge') | float(0) }}"   # À ADAPTER : le SOC de la batterie, en %
+    mode: single
+
+  # Combien de points la fenêtre a fait gagner : la MESURE remplace le calcul puissance x
+  # durée, que le ralentissement de fin de charge rend trop optimiste.
+  # ⚠️ Mesure prise seulement si la fenêtre a vraiment travaillé (départ sous 70 %), et on ne
+  # garde que le MAXIMUM : le 08/10, une batterie déjà à 95 % à 15 h a donné 5 points, qui ont
+  # écrasé les 63 mesurés la veille ; la cible du matin est montée à 91 %, et la batterie est
+  # descendue à 21 %.
+  - id: hh_gain_reel
+    alias: Fenetre HH - mesurer le gain reel
+    triggers:
+      - trigger: time
+        at: "17:00:00"
+    conditions:
+      - condition: numeric_state
+        entity_id: input_number.soc_a_l_ouverture_de_la_fenetre
+        above: 0.01
+        below: 70
+      - condition: template
+        value_template: >-
+          {{ (states('sensor.gx_device_dc_battery_charge') | float(0))
+             > (states('input_number.soc_a_l_ouverture_de_la_fenetre') | float(100)) }}
+      - condition: template
+        value_template: >-
+          {{ ((states('sensor.gx_device_dc_battery_charge') | float(0))
+              - (states('input_number.soc_a_l_ouverture_de_la_fenetre') | float(0)))
+             > (states('input_number.gain_de_la_fenetre_happy_heures') | float(0)) }}
+    actions:
+      - action: input_number.set_value
+        target:
+          entity_id: input_number.gain_de_la_fenetre_happy_heures
+        data:
+          value: >-
+            {{ ((states('sensor.gx_device_dc_battery_charge') | float(0))
+                - (states('input_number.soc_a_l_ouverture_de_la_fenetre') | float(0))) | round(1) }}
+    mode: single

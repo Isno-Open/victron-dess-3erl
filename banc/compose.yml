@@ -1,0 +1,28 @@
+# ⚠️ BANC D'ESSAI STRICTEMENT ISOLE.
+#
+# Le reseau est `internal: true` : AUCUNE route vers le LAN, donc le vrai GX
+# (son adresse sur le réseau local) est inatteignable. Verifie le 2026-10-15 : sans cela il ETAIT
+# joignable, et les noeuds MQTT du flux auraient ecrit dans le vrai GX.
+#
+# Consequence : pas de port publie non plus. On pilote Node-RED depuis l'interieur du
+# conteneur, par `docker exec`, ce qui ne perce aucune route.
+services:
+  faux-gx:
+    image: eclipse-mosquitto:2.0
+    container_name: isno-faux-gx
+    volumes:
+      - ./mosq/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+    networks: [banc]
+  node-red:
+    image: nodered/node-red:5.0-debian
+    container_name: isno-nodered-banc
+    environment:
+      - TZ=Europe/Paris
+    volumes:
+      - ./data:/data
+    networks: [banc]
+    depends_on: [faux-gx]
+networks:
+  banc:
+    driver: bridge
+    internal: true

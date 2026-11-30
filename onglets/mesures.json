@@ -1,0 +1,1238 @@
+[
+ {
+  "type": "tab",
+  "label": "Mesures et historiques",
+  "id": "dess_mesures",
+  "info": "Calcule ce qui doit l'etre, et le rend persistant.\n\n⚠️ Les historiques ne vivent plus en memoire : chaque valeur est publiee sur\nle courtier de Home Assistant avec le drapeau « retain », donc le courtier la\ngarde. Au demarrage, Node-RED se reabonne et retrouve son etat.\n\nLes entites sont creees dans HA par decouverte automatique, rien a declarer\na la main.\n\nSOURCE : ~/projects/3erl-injection/build_dess.py et les .js a cote.\n",
+  "disabled": false
+ },
+ {
+  "id": "m_boot",
+  "type": "inject",
+  "z": "dess_mesures",
+  "name": "au demarrage",
+  "props": [
+   {
+    "p": "declare",
+    "v": "true",
+    "vt": "bool"
+   }
+  ],
+  "repeat": "",
+  "crontab": "",
+  "once": true,
+  "onceDelay": "15",
+  "topic": "",
+  "payload": "",
+  "payloadType": "date",
+  "x": 160,
+  "y": 80,
+  "wires": [
+   [
+    "m_publish"
+   ]
+  ]
+ },
+ {
+  "id": "m_restore",
+  "type": "mqtt in",
+  "z": "dess_mesures",
+  "name": "relire l etat retenu",
+  "topic": "isno/energie/+",
+  "qos": "1",
+  "datatype": "auto-detect",
+  "broker": "ha_broker",
+  "nl": false,
+  "rap": true,
+  "rh": 0,
+  "inputs": 0,
+  "x": 180,
+  "y": 160,
+  "wires": [
+   [
+    "m_restore_fn"
+   ]
+  ]
+ },
+ {
+  "id": "m_restore_fn",
+  "type": "function",
+  "z": "dess_mesures",
+  "name": "-> contexte",
+  "outputs": 1,
+  "timeout": 10,
+  "noerr": 0,
+  "initialize": "",
+  "finalize": "",
+  "libs": [],
+  "x": 400,
+  "y": 160,
+  "wires": [
+   [
+    "m_restore_dbg"
+   ]
+  ],
+  "func_fichier": "restore_ctx.js"
+ },
+ {
+  "id": "m_restore_dbg",
+  "type": "debug",
+  "z": "dess_mesures",
+  "name": "etat relu",
+  "active": true,
+  "tosidebar": true,
+  "console": false,
+  "tostatus": false,
+  "complete": "payload",
+  "targetType": "msg",
+  "statusVal": "",
+  "statusType": "auto",
+  "x": 600,
+  "y": 160,
+  "wires": []
+ },
+ {
+  "id": "m_publish",
+  "type": "function",
+  "z": "dess_mesures",
+  "name": "publier vers HA",
+  "outputs": 1,
+  "timeout": 10,
+  "noerr": 0,
+  "initialize": "",
+  "finalize": "",
+  "libs": [],
+  "x": 620,
+  "y": 80,
+  "wires": [
+   [
+    "m_mqtt"
+   ]
+  ],
+  "func_fichier": "ha_publish.js"
+ },
+ {
+  "id": "m_mqtt",
+  "type": "mqtt out",
+  "z": "dess_mesures",
+  "name": "vers HA",
+  "topic": "",
+  "qos": "1",
+  "retain": "",
+  "respTopic": "",
+  "contentType": "",
+  "userProps": "",
+  "correl": "",
+  "expiry": "",
+  "broker": "ha_broker",
+  "x": 820,
+  "y": 80,
+  "wires": []
+ },
+ {
+  "id": "m_use_tick",
+  "type": "inject",
+  "z": "dess_mesures",
+  "name": "relever la conso, chaque heure",
+  "props": [
+   {
+    "p": "payload"
+   }
+  ],
+  "repeat": "",
+  "crontab": "0 * * * *",
+  "once": false,
+  "onceDelay": "",
+  "topic": "",
+  "payload": "",
+  "payloadType": "date",
+  "x": 180,
+  "y": 280,
+  "wires": [
+   [
+    "m_use_read"
+   ]
+  ]
+ },
+ {
+  "id": "m_use_read",
+  "type": "function",
+  "z": "dess_mesures",
+  "name": "lire les compteurs",
+  "outputs": 1,
+  "timeout": 10,
+  "noerr": 0,
+  "initialize": "",
+  "finalize": "",
+  "libs": [],
+  "x": 420,
+  "y": 280,
+  "wires": [
+   [
+    "m_use_calc"
+   ]
+  ],
+  "func_fichier": "mesures/m_use_read.js",
+  "func_fin_de_ligne": false
+ },
+ {
+  "id": "m_use_calc",
+  "type": "function",
+  "z": "dess_mesures",
+  "name": "profil horaire",
+  "outputs": 1,
+  "timeout": 10,
+  "noerr": 0,
+  "initialize": "",
+  "finalize": "",
+  "libs": [],
+  "x": 640,
+  "y": 280,
+  "wires": [
+   [
+    "m_use_pub"
+   ]
+  ],
+  "func_fichier": "hourly_use.js"
+ },
+ {
+  "id": "m_use_pub",
+  "type": "change",
+  "z": "dess_mesures",
+  "name": "-> a publier",
+  "rules": [
+   {
+    "t": "set",
+    "p": "valeurs",
+    "pt": "msg",
+    "to": "{\"conso_jour_moyenne\":payload.dailyKwh}",
+    "tot": "jsonata"
+   }
+  ],
+  "action": "",
+  "property": "",
+  "from": "",
+  "to": "",
+  "reg": false,
+  "x": 840,
+  "y": 280,
+  "wires": [
+   [
+    "m_publish"
+   ]
+  ]
+ },
+ {
+  "id": "m_cnt1",
+  "type": "victron-input-vebus",
+  "z": "dess_mesures",
+  "service": "{{vebus_service}}",
+  "path": "/Energy/InverterToAcOut",
+  "serviceObj": {
+   "service": "{{vebus_service}}",
+   "name": "{{vebus_name}}"
+  },
+  "pathObj": {
+   "path": "/Energy/InverterToAcOut",
+   "type": "float",
+   "name": "Inverter To AcOut (kWh)"
+  },
+  "initial": "",
+  "name": "vers la maison",
+  "onlyChanges": true,
+  "x": 180,
+  "y": 360,
+  "wires": [
+   [
+    "m_cnt1_ctx"
+   ]
+  ]
+ },
+ {
+  "id": "m_cnt1_ctx",
+  "type": "change",
+  "z": "dess_mesures",
+  "name": "-> contexte",
+  "rules": [
+   {
+    "t": "set",
+    "p": "cntInverterToAcOut",
+    "pt": "flow",
+    "to": "payload",
+    "tot": "msg"
+   }
+  ],
+  "action": "",
+  "property": "",
+  "from": "",
+  "to": "",
+  "reg": false,
+  "x": 420,
+  "y": 360,
+  "wires": []
+ },
+ {
+  "id": "m_cnt2",
+  "type": "victron-input-vebus",
+  "z": "dess_mesures",
+  "service": "{{vebus_service}}",
+  "path": "/Energy/AcIn1ToAcOut",
+  "serviceObj": {
+   "service": "{{vebus_service}}",
+   "name": "{{vebus_name}}"
+  },
+  "pathObj": {
+   "path": "/Energy/AcIn1ToAcOut",
+   "type": "float",
+   "name": "Energy ACIn1 to AcOut (kWh)"
+  },
+  "initial": "",
+  "name": "reseau vers maison",
+  "onlyChanges": true,
+  "x": 200,
+  "y": 420,
+  "wires": [
+   [
+    "m_cnt2_ctx"
+   ]
+  ]
+ },
+ {
+  "id": "m_cnt2_ctx",
+  "type": "change",
+  "z": "dess_mesures",
+  "name": "-> contexte",
+  "rules": [
+   {
+    "t": "set",
+    "p": "cntAcIn1ToAcOut",
+    "pt": "flow",
+    "to": "payload",
+    "tot": "msg"
+   }
+  ],
+  "action": "",
+  "property": "",
+  "from": "",
+  "to": "",
+  "reg": false,
+  "x": 420,
+  "y": 420,
+  "wires": []
+ },
+ {
+  "id": "m_win_tick",
+  "type": "inject",
+  "z": "dess_mesures",
+  "name": "profil solaire, toutes les heures",
+  "props": [
+   {
+    "p": "payload"
+   }
+  ],
+  "repeat": "",
+  "crontab": "12 * * * *",
+  "once": true,
+  "onceDelay": "40",
+  "topic": "",
+  "payload": "",
+  "payloadType": "date",
+  "x": 220,
+  "y": 500,
+  "wires": [
+   [
+    "m_win_api"
+   ]
+  ]
+ },
+ {
+  "id": "m_win_api",
+  "type": "http request",
+  "z": "dess_mesures",
+  "name": "Forecast.Solar, profil horaire",
+  "method": "GET",
+  "ret": "obj",
+  "paytoqs": "ignore",
+  "url": "https://api.forecast.solar/estimate/watts/{{prevision_solaire}}",
+  "tls": "",
+  "persist": false,
+  "proxy": "",
+  "insecureHTTPParser": false,
+  "authType": "",
+  "senderr": false,
+  "headers": [],
+  "x": 500,
+  "y": 500,
+  "wires": [
+   [
+    "m_win_calc"
+   ]
+  ]
+ },
+ {
+  "id": "m_win_calc",
+  "type": "function",
+  "z": "dess_mesures",
+  "name": "fenetre utile",
+  "outputs": 1,
+  "timeout": 15,
+  "noerr": 0,
+  "initialize": "",
+  "finalize": "",
+  "libs": [],
+  "x": 740,
+  "y": 500,
+  "wires": [
+   [
+    "m_win_pub"
+   ]
+  ],
+  "func_fichier": "solar_window.js"
+ },
+ {
+  "id": "m_win_pub",
+  "type": "change",
+  "z": "dess_mesures",
+  "name": "-> a publier",
+  "rules": [
+   {
+    "t": "set",
+    "p": "valeurs",
+    "pt": "msg",
+    "to": "{\"solaire_utile_debut\":payload.start,\"solaire_utile_fin\":payload.end}",
+    "tot": "jsonata"
+   }
+  ],
+  "action": "",
+  "property": "",
+  "from": "",
+  "to": "",
+  "reg": false,
+  "x": 920,
+  "y": 500,
+  "wires": [
+   [
+    "m_publish"
+   ]
+  ]
+ },
+ {
+  "id": "m_bias_tick",
+  "type": "inject",
+  "z": "dess_mesures",
+  "name": "mesurer le biais, a 00h40",
+  "props": [
+   {
+    "p": "payload"
+   }
+  ],
+  "repeat": "",
+  "crontab": "40 0 * * *",
+  "once": false,
+  "onceDelay": "",
+  "topic": "",
+  "payload": "",
+  "payloadType": "date",
+  "x": 200,
+  "y": 600,
+  "wires": [
+   [
+    "m_bias_read"
+   ]
+  ]
+ },
+ {
+  "id": "m_bias_read",
+  "type": "function",
+  "z": "dess_mesures",
+  "name": "prevision d hier vs produit",
+  "outputs": 1,
+  "timeout": 10,
+  "noerr": 0,
+  "initialize": "",
+  "finalize": "",
+  "libs": [],
+  "x": 460,
+  "y": 600,
+  "wires": [
+   [
+    "m_bias_calc"
+   ]
+  ],
+  "func_fichier": "mesures/m_bias_read.js",
+  "func_fin_de_ligne": false
+ },
+ {
+  "id": "m_bias_calc",
+  "type": "function",
+  "z": "dess_mesures",
+  "name": "facteur glissant",
+  "outputs": 1,
+  "timeout": 10,
+  "noerr": 0,
+  "initialize": "",
+  "finalize": "",
+  "libs": [],
+  "x": 700,
+  "y": 600,
+  "wires": [
+   [
+    "m_bias_pub"
+   ]
+  ],
+  "func_fichier": "forecast_bias.js"
+ },
+ {
+  "id": "m_bias_pub",
+  "type": "change",
+  "z": "dess_mesures",
+  "name": "-> a publier",
+  "rules": [
+   {
+    "t": "set",
+    "p": "valeurs",
+    "pt": "msg",
+    "to": "{\"facteur_prevision\":payload.factor}",
+    "tot": "jsonata"
+   }
+  ],
+  "action": "",
+  "property": "",
+  "from": "",
+  "to": "",
+  "reg": false,
+  "x": 880,
+  "y": 600,
+  "wires": [
+   [
+    "m_publish"
+   ]
+  ]
+ },
+ {
+  "id": "m_yield",
+  "type": "victron-input-solarcharger",
+  "z": "dess_mesures",
+  "service": "{{solarcharger_service}}",
+  "path": "/History/Daily/1/Yield",
+  "serviceObj": {
+   "service": "{{solarcharger_service}}",
+   "name": "{{solarcharger_name}}"
+  },
+  "pathObj": {
+   "path": "/History/Daily/1/Yield",
+   "type": "float",
+   "name": "/History/Daily/1/Yield"
+  },
+  "initial": "",
+  "name": "produit hier",
+  "onlyChanges": true,
+  "x": 180,
+  "y": 660,
+  "wires": [
+   [
+    "m_yield_ctx"
+   ]
+  ]
+ },
+ {
+  "id": "m_yield_ctx",
+  "type": "change",
+  "z": "dess_mesures",
+  "name": "-> contexte",
+  "rules": [
+   {
+    "t": "set",
+    "p": "yieldYesterday",
+    "pt": "flow",
+    "to": "payload",
+    "tot": "msg"
+   }
+  ],
+  "action": "",
+  "property": "",
+  "from": "",
+  "to": "",
+  "reg": false,
+  "x": 420,
+  "y": 660,
+  "wires": []
+ },
+ {
+  "id": "m_fc_tick",
+  "type": "inject",
+  "z": "dess_mesures",
+  "name": "prevision du jour, a 06h10",
+  "props": [
+   {
+    "p": "payload"
+   }
+  ],
+  "repeat": "",
+  "crontab": "10 6 * * *",
+  "once": true,
+  "onceDelay": "55",
+  "topic": "",
+  "payload": "",
+  "payloadType": "date",
+  "x": 200,
+  "y": 740,
+  "wires": [
+   [
+    "m_fc_api"
+   ]
+  ]
+ },
+ {
+  "id": "m_fc_api",
+  "type": "http request",
+  "z": "dess_mesures",
+  "name": "Forecast.Solar, kWh du jour",
+  "method": "GET",
+  "ret": "obj",
+  "paytoqs": "ignore",
+  "url": "https://api.forecast.solar/estimate/{{prevision_solaire}}",
+  "tls": "",
+  "persist": false,
+  "proxy": "",
+  "insecureHTTPParser": false,
+  "authType": "",
+  "senderr": false,
+  "headers": [],
+  "x": 470,
+  "y": 740,
+  "wires": [
+   [
+    "m_fc_pick"
+   ]
+  ]
+ },
+ {
+  "id": "m_fc_pick",
+  "type": "function",
+  "z": "dess_mesures",
+  "name": "aujourd hui et demain",
+  "outputs": 1,
+  "timeout": 15,
+  "noerr": 0,
+  "initialize": "",
+  "finalize": "",
+  "libs": [],
+  "x": 720,
+  "y": 740,
+  "wires": [
+   [
+    "m_publish"
+   ]
+  ],
+  "func_fichier": "mesures/m_fc_pick.js",
+  "func_fin_de_ligne": false
+ },
+ {
+  "id": "m_sun_tick",
+  "type": "inject",
+  "z": "dess_mesures",
+  "name": "lever du soleil, a 00h20",
+  "props": [
+   {
+    "p": "payload"
+   }
+  ],
+  "repeat": "",
+  "crontab": "20 0 * * *",
+  "once": true,
+  "onceDelay": "70",
+  "topic": "",
+  "payload": "",
+  "payloadType": "date",
+  "x": 190,
+  "y": 900,
+  "wires": [
+   [
+    "m_sun_api"
+   ]
+  ]
+ },
+ {
+  "id": "m_sun_api",
+  "type": "http request",
+  "z": "dess_mesures",
+  "name": "sensor.sun_next_rising",
+  "method": "GET",
+  "ret": "obj",
+  "paytoqs": "ignore",
+  "url": "{{ha_url}}/api/states/sensor.sun_next_rising",
+  "tls": "",
+  "persist": false,
+  "proxy": "",
+  "insecureHTTPParser": false,
+  "authType": "bearer",
+  "senderr": false,
+  "headers": [],
+  "x": 440,
+  "y": 900,
+  "wires": [
+   [
+    "m_sun_pick"
+   ]
+  ]
+ },
+ {
+  "id": "m_sun_pick",
+  "type": "function",
+  "z": "dess_mesures",
+  "name": "-> heures decimales",
+  "outputs": 1,
+  "timeout": 10,
+  "noerr": 0,
+  "initialize": "",
+  "finalize": "",
+  "libs": [],
+  "x": 680,
+  "y": 900,
+  "wires": [
+   [
+    "m_publish"
+   ]
+  ],
+  "func_fichier": "mesures/m_sun_pick.js",
+  "func_fin_de_ligne": false
+ },
+ {
+  "id": "m_cpi_tick",
+  "type": "inject",
+  "z": "dess_mesures",
+  "name": "lire le demarrage du MPPT (HA)",
+  "props": [
+   {
+    "p": "payload"
+   }
+  ],
+  "repeat": "",
+  "crontab": "25 * * * *",
+  "once": true,
+  "onceDelay": "85",
+  "topic": "",
+  "payload": "",
+  "payloadType": "date",
+  "x": 220,
+  "y": 820,
+  "wires": [
+   [
+    "m_cpi_api",
+    "m_ref_api",
+    "m_gain_api"
+   ]
+  ]
+ },
+ {
+  "id": "m_cpi_api",
+  "type": "http request",
+  "z": "dess_mesures",
+  "name": "input_number.demarrage_mppt_hier",
+  "method": "GET",
+  "ret": "obj",
+  "paytoqs": "ignore",
+  "url": "{{ha_url}}/api/states/input_number.demarrage_mppt_hier",
+  "tls": "",
+  "persist": false,
+  "proxy": "",
+  "insecureHTTPParser": false,
+  "authType": "bearer",
+  "senderr": false,
+  "headers": [],
+  "x": 520,
+  "y": 820,
+  "wires": [
+   [
+    "m_cpi_pick"
+   ]
+  ]
+ },
+ {
+  "id": "m_cpi_pick",
+  "type": "function",
+  "z": "dess_mesures",
+  "name": "-> contexte",
+  "outputs": 1,
+  "timeout": 10,
+  "noerr": 0,
+  "initialize": "",
+  "finalize": "",
+  "libs": [],
+  "x": 760,
+  "y": 820,
+  "wires": [
+   [
+    "m_publish"
+   ]
+  ],
+  "func_fichier": "mesures/m_cpi_pick.js",
+  "func_fin_de_ligne": false
+ },
+ {
+  "id": "m_ref_api",
+  "type": "http request",
+  "z": "dess_mesures",
+  "name": "input_number.lever_au_jour_de_la_mesure",
+  "method": "GET",
+  "ret": "obj",
+  "paytoqs": "ignore",
+  "url": "{{ha_url}}/api/states/input_number.lever_au_jour_de_la_mesure",
+  "tls": "",
+  "persist": false,
+  "proxy": "",
+  "insecureHTTPParser": false,
+  "authType": "bearer",
+  "senderr": false,
+  "headers": [],
+  "x": 540,
+  "y": 880,
+  "wires": [
+   [
+    "m_ref_pick"
+   ]
+  ]
+ },
+ {
+  "id": "m_ref_pick",
+  "type": "function",
+  "z": "dess_mesures",
+  "name": "-> contexte",
+  "outputs": 1,
+  "timeout": 10,
+  "noerr": 0,
+  "initialize": "",
+  "finalize": "",
+  "libs": [],
+  "x": 780,
+  "y": 880,
+  "wires": [
+   [
+    "m_publish"
+   ]
+  ],
+  "func_fichier": "mesures/m_ref_pick.js",
+  "func_fin_de_ligne": false
+ },
+ {
+  "id": "m_gain_api",
+  "type": "http request",
+  "z": "dess_mesures",
+  "name": "gain mesure de la fenetre",
+  "method": "GET",
+  "ret": "obj",
+  "paytoqs": "ignore",
+  "url": "{{ha_url}}/api/states/input_number.gain_de_la_fenetre_happy_heures",
+  "tls": "",
+  "persist": false,
+  "proxy": "",
+  "insecureHTTPParser": false,
+  "authType": "bearer",
+  "senderr": false,
+  "headers": [],
+  "x": 540,
+  "y": 940,
+  "wires": [
+   [
+    "m_gain_pick"
+   ]
+  ]
+ },
+ {
+  "id": "m_gain_pick",
+  "type": "function",
+  "z": "dess_mesures",
+  "name": "-> contexte",
+  "outputs": 1,
+  "timeout": 10,
+  "noerr": 0,
+  "initialize": "",
+  "finalize": "",
+  "libs": [],
+  "x": 780,
+  "y": 940,
+  "wires": [
+   [
+    "m_publish"
+   ]
+  ],
+  "func_fichier": "mesures/m_gain_pick.js",
+  "func_fin_de_ligne": false
+ },
+ {
+  "id": "bat_maxchg",
+  "type": "victron-input-battery",
+  "z": "dess_mesures",
+  "service": "{{battery_service}}",
+  "path": "/Info/MaxChargeCurrent",
+  "serviceObj": {
+   "service": "{{battery_service}}",
+   "name": "{{battery_name}}"
+  },
+  "pathObj": {
+   "path": "/Info/MaxChargeCurrent",
+   "type": "float",
+   "name": "CCL - Charge Current Limit (A)"
+  },
+  "initial": "",
+  "name": "courant de charge accepte",
+  "onlyChanges": true,
+  "x": 200,
+  "y": 1020,
+  "wires": [
+   [
+    "bat_maxchg_ctx"
+   ]
+  ]
+ },
+ {
+  "id": "bat_maxchg_ctx",
+  "type": "change",
+  "z": "dess_mesures",
+  "name": "-> contexte",
+  "rules": [
+   {
+    "t": "set",
+    "p": "bms_maxChargeCurrent",
+    "pt": "flow",
+    "to": "payload",
+    "tot": "msg"
+   }
+  ],
+  "action": "",
+  "property": "",
+  "from": "",
+  "to": "",
+  "reg": false,
+  "x": 450,
+  "y": 1020,
+  "wires": [
+   []
+  ]
+ },
+ {
+  "id": "bat_full",
+  "type": "victron-input-battery",
+  "z": "dess_mesures",
+  "service": "{{battery_service}}",
+  "path": "/Info/FullChargeRequest",
+  "serviceObj": {
+   "service": "{{battery_service}}",
+   "name": "{{battery_name}}"
+  },
+  "pathObj": {
+   "path": "/Info/FullChargeRequest",
+   "type": "float",
+   "name": "/Info/FullChargeRequest"
+  },
+  "initial": "",
+  "name": "charge complete demandee",
+  "onlyChanges": true,
+  "x": 200,
+  "y": 1070,
+  "wires": [
+   [
+    "bat_full_ctx"
+   ]
+  ]
+ },
+ {
+  "id": "bat_full_ctx",
+  "type": "change",
+  "z": "dess_mesures",
+  "name": "-> contexte",
+  "rules": [
+   {
+    "t": "set",
+    "p": "bms_fullChargeRequest",
+    "pt": "flow",
+    "to": "payload",
+    "tot": "msg"
+   }
+  ],
+  "action": "",
+  "property": "",
+  "from": "",
+  "to": "",
+  "reg": false,
+  "x": 450,
+  "y": 1070,
+  "wires": [
+   []
+  ]
+ },
+ {
+  "id": "bat_cmax",
+  "type": "victron-input-battery",
+  "z": "dess_mesures",
+  "service": "{{battery_service}}",
+  "path": "/System/MaxCellVoltage",
+  "serviceObj": {
+   "service": "{{battery_service}}",
+   "name": "{{battery_name}}"
+  },
+  "pathObj": {
+   "path": "/System/MaxCellVoltage",
+   "type": "float",
+   "name": "System; maximum cell voltage (V DC)"
+  },
+  "initial": "",
+  "name": "cellule la plus haute",
+  "onlyChanges": true,
+  "x": 200,
+  "y": 1120,
+  "wires": [
+   [
+    "bat_cmax_ctx"
+   ]
+  ]
+ },
+ {
+  "id": "bat_cmax_ctx",
+  "type": "change",
+  "z": "dess_mesures",
+  "name": "-> contexte",
+  "rules": [
+   {
+    "t": "set",
+    "p": "bms_maxCellVoltage",
+    "pt": "flow",
+    "to": "payload",
+    "tot": "msg"
+   }
+  ],
+  "action": "",
+  "property": "",
+  "from": "",
+  "to": "",
+  "reg": false,
+  "x": 450,
+  "y": 1120,
+  "wires": [
+   []
+  ]
+ },
+ {
+  "id": "bat_cmin",
+  "type": "victron-input-battery",
+  "z": "dess_mesures",
+  "service": "{{battery_service}}",
+  "path": "/System/MinCellVoltage",
+  "serviceObj": {
+   "service": "{{battery_service}}",
+   "name": "{{battery_name}}"
+  },
+  "pathObj": {
+   "path": "/System/MinCellVoltage",
+   "type": "float",
+   "name": "System; minimum cell voltage (V DC)"
+  },
+  "initial": "",
+  "name": "cellule la plus basse",
+  "onlyChanges": true,
+  "x": 200,
+  "y": 1170,
+  "wires": [
+   [
+    "bat_cmin_ctx"
+   ]
+  ]
+ },
+ {
+  "id": "bat_cmin_ctx",
+  "type": "change",
+  "z": "dess_mesures",
+  "name": "-> contexte",
+  "rules": [
+   {
+    "t": "set",
+    "p": "bms_minCellVoltage",
+    "pt": "flow",
+    "to": "payload",
+    "tot": "msg"
+   }
+  ],
+  "action": "",
+  "property": "",
+  "from": "",
+  "to": "",
+  "reg": false,
+  "x": 450,
+  "y": 1170,
+  "wires": [
+   []
+  ]
+ },
+ {
+  "id": "bat_block",
+  "type": "victron-input-battery",
+  "z": "dess_mesures",
+  "service": "{{battery_service}}",
+  "path": "/System/NrOfModulesBlockingCharge",
+  "serviceObj": {
+   "service": "{{battery_service}}",
+   "name": "{{battery_name}}"
+  },
+  "pathObj": {
+   "path": "/System/NrOfModulesBlockingCharge",
+   "type": "integer",
+   "name": "Number of modules blocking charge"
+  },
+  "initial": "",
+  "name": "modules bloquant la charge",
+  "onlyChanges": true,
+  "x": 200,
+  "y": 1220,
+  "wires": [
+   [
+    "bat_block_ctx"
+   ]
+  ]
+ },
+ {
+  "id": "bat_block_ctx",
+  "type": "change",
+  "z": "dess_mesures",
+  "name": "-> contexte",
+  "rules": [
+   {
+    "t": "set",
+    "p": "bms_modulesBlockingCharge",
+    "pt": "flow",
+    "to": "payload",
+    "tot": "msg"
+   }
+  ],
+  "action": "",
+  "property": "",
+  "from": "",
+  "to": "",
+  "reg": false,
+  "x": 450,
+  "y": 1220,
+  "wires": [
+   []
+  ]
+ },
+ {
+  "id": "bms_tick",
+  "type": "inject",
+  "z": "dess_mesures",
+  "name": "etat du BMS, toutes les 5 min",
+  "props": [
+   {
+    "p": "payload"
+   }
+  ],
+  "repeat": "300",
+  "crontab": "",
+  "once": true,
+  "onceDelay": "95",
+  "topic": "",
+  "payload": "",
+  "payloadType": "date",
+  "x": 220,
+  "y": 1300,
+  "wires": [
+   [
+    "bms_gather"
+   ]
+  ]
+ },
+ {
+  "id": "bms_gather",
+  "type": "change",
+  "z": "dess_mesures",
+  "name": "rassembler",
+  "rules": [
+   {
+    "t": "set",
+    "p": "maxChargeCurrent",
+    "pt": "msg",
+    "to": "bms_maxChargeCurrent",
+    "tot": "flow"
+   },
+   {
+    "t": "set",
+    "p": "fullChargeRequest",
+    "pt": "msg",
+    "to": "bms_fullChargeRequest",
+    "tot": "flow"
+   },
+   {
+    "t": "set",
+    "p": "maxCellVoltage",
+    "pt": "msg",
+    "to": "bms_maxCellVoltage",
+    "tot": "flow"
+   },
+   {
+    "t": "set",
+    "p": "minCellVoltage",
+    "pt": "msg",
+    "to": "bms_minCellVoltage",
+    "tot": "flow"
+   },
+   {
+    "t": "set",
+    "p": "modulesBlockingCharge",
+    "pt": "msg",
+    "to": "bms_modulesBlockingCharge",
+    "tot": "flow"
+   }
+  ],
+  "action": "",
+  "property": "",
+  "from": "",
+  "to": "",
+  "reg": false,
+  "x": 470,
+  "y": 1300,
+  "wires": [
+   [
+    "bms_calc"
+   ]
+  ]
+ },
+ {
+  "id": "bms_calc",
+  "type": "function",
+  "z": "dess_mesures",
+  "name": "etat du BMS",
+  "outputs": 2,
+  "timeout": 10,
+  "noerr": 0,
+  "initialize": "",
+  "finalize": "",
+  "libs": [],
+  "x": 700,
+  "y": 1300,
+  "wires": [
+   [
+    "m_publish"
+   ],
+   [
+    "bms_log"
+   ]
+  ],
+  "func_fichier": "bms_state.js"
+ },
+ {
+  "id": "bms_log",
+  "type": "debug",
+  "z": "dess_mesures",
+  "name": "BMS",
+  "active": true,
+  "tosidebar": true,
+  "console": false,
+  "tostatus": false,
+  "complete": "payload",
+  "targetType": "msg",
+  "statusVal": "",
+  "statusType": "auto",
+  "x": 900,
+  "y": 1350,
+  "wires": []
+ }
+]
