@@ -96,5 +96,10 @@ else:
     code, sortie, _ = construire([en_dur, sans_appel])
     check('MUTATION, appel retiré : le même défaut passe', code == 0, sortie[-300:])
 
+    sans_disposition = ('construire.py', 'disposer(flux, ONGLETS_ENGENDRES)', 'pass')
+    code, sortie, _ = construire([sans_disposition])
+    check('MUTATION, mise en page retirée : construire.py refuse les nœuds qui se recouvrent',
+          code != 0 and 'recouvre' in sortie, sortie[-300:])
+
 print(f'\n{ok} ok, {ko} KO')
 sys.exit(1 if ko else 0)
