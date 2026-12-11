@@ -113,8 +113,6 @@ PARAMETRES = [
     ('PART_PRODUCTEUR', Num(0, 1), None),
     ('PREP_PEREMPTION_MIN', Num(5, 600), 45),
     # --- la voiture
-    ('STATION_CARBURANT_ID', Texte(), None),
-    ('CARBURANT_VOITURE', Texte(), None),
     # --- le pack
     ('SOC_PLEINE_PCT', Num(50, 100), None),
     ('PALIERS_CHARGE', Paliers(), None),

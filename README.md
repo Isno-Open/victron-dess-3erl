@@ -53,8 +53,8 @@ for t in test-*.py; do python3 "$t" || break; done
 python3 construire.py              # produit flows.json, puis le contrôle
 ```
 
-Le flux est **un seul flux Node-RED, en sept onglets** : les quatre plages DESS, la
-source 3ERL, le carburant, les mesures et historiques. `construire.py` lance les deux
+Le flux est **un seul flux Node-RED, en six onglets** : les quatre plages DESS, la
+source 3ERL, les mesures et historiques. `construire.py` lance les deux
 générateurs (`build_dess.py`, `build_mesures.py`), réunit leurs produits dans
 `flows.json`, et passe les contrôles sur le flux complet. Si un contrôle échoue, il ne
 laisse pas de `flows.json` derrière lui.

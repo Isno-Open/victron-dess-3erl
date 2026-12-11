@@ -1,8 +1,8 @@
 """Construit le flux complet en un seul fichier, `flows.json`, et le contrôle.
 
-Le flux qui tourne sur le GX est UN flux Node-RED, en sept onglets. Il est engendré par
+Le flux qui tourne sur le GX est UN flux Node-RED, en six onglets. Il est engendré par
 deux scripts, pour des raisons d'histoire : `build_dess.py` (les quatre plages DESS, la
-source 3ERL, le carburant) et `build_mesures.py` (les mesures et historiques). Ce script
+source 3ERL) et `build_mesures.py` (les mesures et historiques). Ce script
 les lance, réunit leurs produits en un fichier à importer, et refuse de le laisser là si
 un contrôle échoue.
 

@@ -16,7 +16,7 @@ deploye = json.loads((S / 'flows-plat.json').read_text())
 
 # Les onglets que `build_dess.py` engendre, reperes par leur nom et non par leur
 # identifiant : le deploye porte des identifiants historiques pour deux d'entre eux.
-ENGENDRES = {'Source 3ERL', 'Carburant', 'DESS nuit', 'DESS matin', 'DESS fenetre', 'DESS soir'}
+ENGENDRES = {'Source 3ERL', 'DESS nuit', 'DESS matin', 'DESS fenetre', 'DESS soir'}
 
 ONGLET_BANC = 'banc'
 BANC = [

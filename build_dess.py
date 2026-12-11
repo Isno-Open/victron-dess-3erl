@@ -212,13 +212,6 @@ ENV = [
     # demie pendant que RTE publiait normalement, et leur propre `rte_indispo_depuis`
     # valait `null`. Releve dans le journal d exploitation de l auteur.
     ("PREP_PEREMPTION_MIN", INST.env("PREP_PEREMPTION_MIN"), "num"),    # trois creneaux de 15 min
-    # --- la voiture et son carburant
-    # ⚠️ LA STATION, PAS UNE MOYENNE. Releve le 2026-10-15, les cinq stations de la
-    # commune de l'auteur allaient de 1,990 a 2,279 EUR le litre d'E10 : 15 % d'ecart,
-    # davantage que la marge qu'on cherche a mesurer. L'identifiant est celui du flux
-    # officiel prix-carburants.gouv.fr.
-    ("STATION_CARBURANT_ID", INST.env("STATION_CARBURANT_ID"), "str"),
-    ("CARBURANT_VOITURE", INST.env("CARBURANT_VOITURE"), "str"),     # la Sealion 5 DM-i roule a l'E10
     # ⚠️ 100 ET NON 95, depuis le 2026-10-14. A 95 %, la vente s'ouvrait AVANT la fin de
     # la phase de taper, et le courant de charge devenait instable : le surplus part au
     # reseau, revient, repart. Or la datasheet de la jauge BQ34Z100 dit que « les
@@ -582,74 +575,6 @@ doublons = sorted({n for n in noms if noms.count(n) > 1})
 assert not doublons, f"parametre(s) declare(s) deux fois : {doublons}"
 
 flow = []
-def onglet_carburant():
-    """Releve le prix du carburant a la station declaree, deux fois par jour.
-
-    ⚠️ POURQUOI DANS LE FLUX ET NON EN DUR. Un kWh mis dans la voiture vaut l'essence
-    qu'il evite, entre 0,64 et 0,96 EUR selon l'autonomie reelle, contre 0,175 vendu a
-    3ERL au bon prix. C'est la destination la plus rentable de toutes, et le prix du
-    carburant decide de l'arbitrage. Il bouge chaque semaine.
-
-    ⚠️ DEUX FOIS PAR JOUR SUFFIT. Mesure le 2026-10-15 : le prix de la station datait de
-    29,7 heures. Les stations changent leurs prix tous les un a deux jours, et l'API ne
-    propose pas de webhook.
-
-    Source : data.economie.gouv.fr, Ministeres economiques et financiers, Licence
-    Ouverte v2. C'est le flux qui alimente prix-carburants.gouv.fr.
-    """
-    TAB = "dess_carburant"
-    API = ("https://data.economie.gouv.fr/api/explore/v2.1/catalog/datasets/"
-           "prix-des-carburants-en-france-flux-instantane-v2/records")
-    n = [{"id": TAB, "type": "tab", "label": "Carburant", "disabled": False,
-          "info": ("Releve le prix du carburant a la station declaree, deux fois par\n"
-                   "jour, depuis le flux officiel du Ministere de l'Economie.\n\n"
-                   "Pose `carburant` dans le contexte global et publie vers HA.\n\n"
-                   "Engendre par build_dess.py, ne pas editer ici."),
-          "env": [{"name": k, "value": v, "type": ty} for k, v, ty in ENV]}]
-    n.append({"id": "carb_tick", "type": "inject", "z": TAB,
-        "name": "deux fois par jour, 7h12 et 19h12",
-        "props": [{"p": "payload"}], "repeat": "", "once": True, "onceDelay": "25",
-        "crontab": "12 7,19 * * *", "topic": "", "payload": "", "payloadType": "date",
-        "x": 170, "y": 100, "wires": [["carb_url"]]})
-    # ⚠️ L'URL SE CONSTRUIT depuis le parametre : la station ne s'ecrit pas dans l'adresse.
-    n.append({"id": "carb_url", "type": "function", "z": TAB, "name": "viser la station",
-        "func": ("const id = env.get('STATION_CARBURANT_ID');\n"
-                 "if (!id) { node.warn('STATION_CARBURANT_ID absent'); return null; }\n"
-                 "msg.url = '" + API + "?where=id%3D%22' + id + '%22&limit=1';\n"
-                 "return msg;"),
-        "outputs": 1, "timeout": 10, "noerr": 0, "initialize": "", "finalize": "",
-        "libs": [], "x": 380, "y": 100, "wires": [["carb_api"]]})
-    n.append({"id": "carb_api", "type": "http request", "z": TAB,
-        "name": "prix carburants, data.economie.gouv.fr", "method": "GET", "ret": "obj",
-        "paytoqs": "ignore", "url": "", "tls": "", "persist": False, "proxy": "",
-        "insecureHTTPParser": False, "authType": "", "senderr": False, "headers": [],
-        "x": 640, "y": 100, "wires": [["carb_pose"]]})
-    n.append({"id": "carb_pose", "type": "function", "z": TAB,
-        "name": "poser le prix dans le contexte", "func": read("carburant.js"),
-        "outputs": 1, "timeout": 10, "noerr": 0, "initialize": "", "finalize": "",
-        "libs": [], "x": 900, "y": 100, "wires": [["carb_pub"]]})
-    n.append({"id": "carb_pub", "type": "function", "z": TAB, "name": "-> HA",
-        "func": ("const c = msg.carburant;\n"
-                 "if (!c) return null;\n"
-                 "const B = 'isno/energie/';\n"
-                 "const num = function (x) { return Number.isFinite(x) ? String(x) : ''; };\n"
-                 "const txt = function (x) { return x === null || x === undefined ? '' : String(x); };\n"
-                 "return [[\n"
-                 "    { topic: B + 'carburant_prix', payload: num(c.prix), retain: true },\n"
-                 "    { topic: B + 'carburant_type', payload: txt(c.carburant), retain: true },\n"
-                 "    { topic: B + 'carburant_maj', payload: txt(c.maj), retain: true },\n"
-                 "    { topic: B + 'carburant_age_h', payload: num(c.ageHeures), retain: true },\n"
-                 "    { topic: B + 'carburant_station', payload: txt(c.adresse), retain: true },\n"
-                 "]];"),
-        "outputs": 1, "timeout": 10, "noerr": 0, "initialize": "", "finalize": "",
-        "libs": [], "x": 1120, "y": 100, "wires": [["carb_mqtt"]]})
-    n.append({"id": "carb_mqtt", "type": "mqtt out", "z": TAB, "name": "vers HA",
-        "topic": "", "qos": "0", "retain": "true", "respTopic": "", "contentType": "",
-        "userProps": "", "correl": "", "expiry": "", "broker": BROKER_HA,
-        "x": 1310, "y": 100, "wires": []})
-    return n
-
-
 def onglet_source_3erl():
     """L'onglet qui appelle 3ERL, seul, et pose le prix dans le contexte global.
 
@@ -722,7 +647,6 @@ def onglet_source_3erl():
 # ⚠️ LA SOURCE 3ERL EN PREMIER, et dans le meme fichier que les plages : elle est
 # engendree ici, elle se deploie avec elles, et le controle des fils la couvre.
 flow += onglet_source_3erl()
-flow += onglet_carburant()
 for nom, a, b, minutes, heures in PLAGES:
     flow += onglet(nom, a, b, minutes, heures)
 
@@ -735,7 +659,7 @@ for n in flow:
     for sortie in n.get("wires", []):
         for cible in sortie:
             assert cible in ids, f"fil casse : {n['id']} -> {cible}"
-print(f"onglets : {len(PLAGES)} plages + 1 source + carburant, noeuds : {len(flow)}")
+print(f"onglets : {len(PLAGES)} plages + 1 source, noeuds : {len(flow)}")
 print("tous les fils pointent sur un noeud existant")
 _grilles_dans_flux = json.loads(TARIFS_GRILLES)
 print(f"tarifs : {len(_grilles_dans_flux)} grilles dans le flux, "
