@@ -3,6 +3,8 @@
   "gx": {
     "_portal_id": "l'identifiant du GX : Reglages > General, ou la console VRM. Il sert aux sujets MQTT R/ et W/.",
     "portal_id": "0123456789ab",
+    "_gx_name": "le modele du GX, tel que Home Assistant l'affichera sur l'appareil (Cerbo GX, EasySolar-II GX, Ekrano GX...).",
+    "gx_name": "EasySolar-II GX",
     "_services": "les services D-Bus des appareils, tels que les noeuds Victron de Node-RED les affichent (le numero est l'instance de l'appareil).",
     "vebus_service": "com.victronenergy.vebus/275",
     "vebus_name": "MultiPlus-II 48/5000/70-50",

@@ -132,6 +132,7 @@ TYPES = {nom: t for nom, t, _ in PARAMETRES}
 SECTIONS = {
     'gx': {
         'portal_id': Texte(),
+        'gx_name': Texte(),
         'vebus_service': Texte(),
         'vebus_name': Texte(),
         'battery_service': Texte(),
@@ -188,6 +189,7 @@ class Installation:
         gx, p = self.doc['gx'], self.doc['panneaux']
         return [
             ('PORTAL_ID', gx['portal_id'], 'str'),
+            ('GX_NAME', gx['gx_name'], 'str'),
             ('HA_URL', self.doc['home_assistant']['url'].rstrip('/'), 'str'),
             ('VEBUS_SERVICE', gx['vebus_service'], 'str'),
             ('BATTERY_SERVICE', gx['battery_service'], 'str'),

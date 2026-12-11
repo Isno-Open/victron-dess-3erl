@@ -23,7 +23,9 @@ const DEVICE = {
     identifiers: ['isno_pilotage_energie'],
     name: 'Pilotage energie ISNO',
     manufacturer: 'ISNO',
-    model: 'Node-RED sur Cerbo GX',
+    // Le modele du GX se DECLARE (installation.json, gx.gx_name) : ecrit ici en dur, il
+    // affichait un autre modele que celui de l'installation. Releve le 2026-12-11.
+    model: `Node-RED sur ${env.get('GX_NAME')}`,
 };
 
 // Ce qu'on publie, et comment HA doit le comprendre. Une valeur par ligne, decrite une

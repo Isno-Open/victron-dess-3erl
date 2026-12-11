@@ -227,12 +227,15 @@ for n in flow:
     for clef in re.findall(r"env\.get\('([A-Z_0-9]+)'\)", n.get("func", "")):
         if clef not in lues:
             lues.append(clef)
-inconnues = [k for k in lues if k not in installation.TYPES]
+# Ce qui DESIGNE l'installation (GX_NAME, PORTAL_ID...) vit dans le noeud global-config
+# (installation.env_installation) : une regle peut le lire, l'onglet ne le redeclare pas.
+globales = {nom for nom, _, _ in INST.env_installation()}
+inconnues = [k for k in lues if k not in installation.TYPES and k not in globales]
 if inconnues:
     sys.exit("lue(s) par l'onglet mais declaree(s) nulle part : " + ", ".join(inconnues))
 onglet = next(n for n in flow if n["type"] == "tab")
 onglet["env"] = [{"name": k, "value": INST.env(k), "type": installation.TYPES[k].type_nodered}
-                 for k in lues]
+                 for k in lues if k in installation.TYPES]
 
 ids = {n["id"] for n in flow}
 for n in flow:

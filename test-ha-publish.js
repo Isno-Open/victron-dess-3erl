@@ -1,5 +1,5 @@
 const fs=require('fs'), vm=require('vm');
-const run=(msg)=>{const ctx={msg, env:{get(){}}, flow:{get(){},set(){}},
+const run=(msg)=>{const ctx={msg, env:{get(k){return k==='GX_NAME'?'EasySolar-II GX':undefined;}}, flow:{get(){},set(){}},
   node:{status(){},warn(){}}, Date,Number,String,Math,Object,JSON};
   vm.createContext(ctx);
   return vm.runInContext('(function(){'+fs.readFileSync('ha_publish.js','utf8')+'})()',ctx)[0];};
@@ -18,6 +18,8 @@ const check=(l,g,w)=>{n++;const ok=siNaN(g)===siNaN(w);
 // la declaration cree les entites dans HA
 let r=run({declare:true});
 check('36 entites declarees', r.length, 36);
+// ⚠️ LE MODELE DU GX VIENT DE LA DECLARATION : en dur, il affichait « Cerbo GX » sur un EasySolar.
+check('modele du GX lu dans la declaration', JSON.parse(r[0].payload).device.model, 'Node-RED sur EasySolar-II GX');
 // ⚠️ LA DECISION DU GEL DOIT ETRE DECLAREE, sinon Home Assistant ne cree pas l entite et
 // l alerte de veille compare une chaine vide a une autre : elle se tait pour toujours, en
 // ayant l air de marcher. Ajoutee le 2026-10-21 ; c est elle qui remplace les deux nombres
